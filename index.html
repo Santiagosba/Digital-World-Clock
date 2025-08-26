@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+    />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Major+Mono+Display&family=Work+Sans:wght@800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@panzoom/panzoom@9.4.0/dist/panzoom.min.js"></script>
+    <!-- Incluye la biblioteca moment.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment.min.js"></script>
+    <!-- Incluye la biblioteca moment-timezone.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment-timezone/0.5.33/moment-timezone-with-data.min.js"></script>
+    <title>Reloj Mundial</title>
+    <style>
+      body {
+        font-family: "Major Mono Display", monospace;
+        background-color: #0a0a0a;
+        color: #00ff00;
+        text-align: center;
+      }
+
+      #world-map {
+        width: 90%;
+        max-width: 900px;
+        margin: 2rem auto;
+      }
+
+      #country-info {
+        margin-top: 2rem;
+        font-size: 1.5rem;
+      }
+    </style>
+  </head>
+
+  <body>
+    <header>
+      <h1>Digital World Clock</h1>
+    </header>
+
+    <div class="clock">
+      <div class="digital" style="--clr: #21e40f">
+        <div class="screen" data-text="Hours">
+          <div class="time">
+            <div id="hour"></div>
+          </div>
+        </div>
+      </div>
+      <div class="digital" style="--clr: #00fe3f">
+        <div class="screen" data-text="Minutes">
+          <div class="time">
+            <div id="minutes"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="digital" style="--clr: #04fc43">
+        <div class="screen" data-text="Seconds">
+          <div class="time">
+            <div id="seconds"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bloque digital para AM/PM separado -->
+      <div class="digital" style="--clr: #00ff40">
+        <div class="screen" data-text="AM/PM">
+          <div class="time">
+            <div id="ampm">AM</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reloj analógico con radar -->
+      <div class="digital">
+        <div class="box" id="hr" style="--clr: #00ff40"></div>
+        <div class="box" id="mn" style="--clr: #1efe00"></div>
+        <div class="box" id="sc" style="--clr: #fc0404"></div>
+        <div style="color: #2a7020;" id="ampm">AM PM</div>
+        <div class="radar"></div>
+      </div>
+    </div>
+
+    <div class="date-hour-format">
+      <h2 style="color: #00ff00">
+        Hora actual: <span id="current-time">--:--</span>
+      </h2>
+      <h2 style="color: #00ff00">
+        Fecha actual: <span id="current-date">--/--/----</span>
+      </h2>
+
+      <div>
+        <label for="hour-format">Formato de hora:</label>
+        <select id="hour-format">
+          <option value="12">12 horas</option>
+          <option value="24">24 horas</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="date-format">Formato de fecha:</label>
+        <select id="date-format">
+          <option value="DMY">DD/MM/YYYY</option>
+          <option value="MDY">MM/DD/YYYY</option>
+        </select>
+      </div>
+    </div>
+
+    <h1 style="color: #1efe00">Haz clic en un país para ver la hora</h1>
+
+    <div id="map-container">
+       <div id="world-map"></div>
+
+    </div>
+   
+    <div id="country-info">🌍</div>
+
+    <script>
+   
+
+      // --------- Reloj digital y analógico -----------
+
+      let selectedTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      let hourFormat = "12"; // por defecto
+      let dateFormat = "DMY"; // por defecto
+
+      const hourElement = document.getElementById("hour");
+      const minuteElement = document.getElementById("minutes");
+      const secondElement = document.getElementById("seconds");
+      const ampmElement = document.getElementById("ampm");
+
+      const hr = document.getElementById("hr");
+      const mn = document.getElementById("mn");
+      const sc = document.getElementById("sc");
+
+      const currentTimeEl = document.getElementById("current-time");
+      const currentDateEl = document.getElementById("current-date");
+
+      document.getElementById("hour-format").addEventListener("change", (e) => {
+        hourFormat = e.target.value;
+      });
+
+      document.getElementById("date-format").addEventListener("change", (e) => {
+        dateFormat = e.target.value;
+      });
+
+      function formatDate(date) {
+        const d = date.getDate().toString().padStart(2, "0");
+        const m = (date.getMonth() + 1).toString().padStart(2, "0");
+        const y = date.getFullYear();
+        return dateFormat === "DMY" ? `${d}/${m}/${y}` : `${m}/${d}/${y}`;
+      }
+
+      function updateClock() {
+        const now = new Date(
+          new Date().toLocaleString("en-US", { timeZone: selectedTimeZone })
+        );
+        let h = now.getHours();
+        const m = now.getMinutes();
+        const s = now.getSeconds();
+
+        let displayHour = h;
+        let ampm = "";
+
+        if (hourFormat === "12") {
+          ampm = h >= 12 ? "PM" : "AM";
+          displayHour = h % 12;
+          displayHour = displayHour === 0 ? 12 : displayHour;
+        }
+
+        hourElement.textContent = displayHour.toString().padStart(2, "0");
+        minuteElement.textContent = m.toString().padStart(2, "0");
+        secondElement.textContent = s.toString().padStart(2, "0");
+        ampmElement.textContent = hourFormat === "12" ? ampm : "";
+
+        hr.style.transform = `rotateZ(${(h % 12) * 30}deg)`;
+        mn.style.transform = `rotateZ(${m * 6}deg)`;
+        sc.style.transform = `rotateZ(${s * 6}deg)`;
+
+        currentTimeEl.textContent = `${hourElement.textContent}:${minuteElement.textContent}:${secondElement.textContent}`;
+        currentDateEl.textContent = formatDate(now);
+      }
+
+      setInterval(updateClock, 1000);
+      updateClock();
+
+      // Click en países del mapa para cambiar zona horaria
+      const countryInfo = document.getElementById("country-info");
+
+      map.querySelectorAll("[data-timezone]").forEach((el) => {
+        el.addEventListener("click", () => {
+          selectedTimeZone = el.getAttribute("data-timezone");
+          countryInfo.textContent = `Zona Horaria: ${selectedTimeZone}`;
+          updateClock();
+        });
+      });
+    </script>
+
+    <script src="/script.js"></script>
+  </body>
+</html>
